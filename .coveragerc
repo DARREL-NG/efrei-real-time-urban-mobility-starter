@@ -1,0 +1,11 @@
+[run]
+branch = True
+relative_files = True
+source = data_pipeline, backend, starter
+omit =
+    starter/main.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
