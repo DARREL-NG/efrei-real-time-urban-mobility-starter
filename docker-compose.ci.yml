@@ -1,0 +1,47 @@
+# Outillage CI/CD local : Jenkins (configuration as code) + SonarQube.
+#   cp jenkins/.env.example jenkins/.env   # compléter
+#   kind get kubeconfig --name mobility --internal > jenkins/kubeconfig   # non versionné
+#   docker compose -f docker-compose.ci.yml --env-file jenkins/.env up -d --build
+# Jenkins : http://localhost:8081   SonarQube : http://localhost:9000
+name: urban-mobility-ci
+
+services:
+  jenkins:
+    build: ./jenkins
+    image: urban-mobility-jenkins:local
+    # root : accès au socket Docker de l'hôte pour construire les images (usage local uniquement ;
+    # sur un serveur partagé, utiliser un agent dédié ou Kaniko/rootless).
+    user: root
+    env_file: jenkins/.env
+    ports: ["127.0.0.1:8081:8080"]
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/kubeconfig:/run/secrets/kubeconfig:ro
+    networks: [ci, kind]
+    restart: unless-stopped
+
+  sonarqube:
+    image: sonarqube:10.7.0-community
+    environment:
+      # Évite d'exiger vm.max_map_count=262144 sur l'hôte WSL/Docker Desktop
+      SONAR_SEARCH_JAVAADDITIONALOPTS: "-Dnode.store.allow_mmap=false"
+      SONAR_WEB_JAVAOPTS: "-Xmx512m"
+      SONAR_CE_JAVAOPTS: "-Xmx512m"
+    ports: ["127.0.0.1:9000:9000"]
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+    networks: [ci]
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
+  sonar-data:
+  sonar-extensions:
+
+networks:
+  ci:
+  # Réseau Docker créé par kind : Jenkins joint l'API server du cluster local (mobility-control-plane:6443)
+  kind:
+    external: true

@@ -1,0 +1,74 @@
+# Jenkins Configuration as Code.
+# Toutes les valeurs sensibles proviennent de variables d'environnement du conteneur
+# (fichier jenkins/.env non versionné, cf. jenkins/.env.example) ou de fichiers montés.
+jenkins:
+  systemMessage: "CI/CD Urban Mobility Intelligence — configuration as code"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "${JENKINS_URL:-http://localhost:8081/}"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: sonarqube
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: sonar-token
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub
+              description: Docker Hub (token d'accès)
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: Token d'analyse SonarQube
+              secret: "${SONAR_TOKEN:-to-be-generated}"
+          - string:
+              scope: GLOBAL
+              id: postgres-password
+              secret: "${POSTGRES_PASSWORD}"
+          - string:
+              scope: GLOBAL
+              id: grafana-password
+              secret: "${GRAFANA_ADMIN_PASSWORD}"
+          - file:
+              scope: GLOBAL
+              id: kubeconfig
+              description: Accès au cluster Kubernetes cible
+              fileName: kubeconfig
+              secretBytes: "${readFileBase64:/run/secrets/kubeconfig}"
+
+jobs:
+  - script: >
+      pipelineJob('urban-mobility') {
+        description('Pipeline CI/CD : tests, SonarQube, Docker Hub, déploiement Kubernetes')
+        properties { disableConcurrentBuilds() }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${GIT_REPO_URL}') }
+                branch('*/dev')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

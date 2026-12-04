@@ -37,3 +37,6 @@ frontend/dist/
 # Kubernetes : secrets réels générés localement
 k8s/**/secret.yaml
 *.kubeconfig
+
+# Jenkins local
+jenkins/kubeconfig
