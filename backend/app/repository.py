@@ -89,13 +89,24 @@ class PostgresRepository:
 
 
 class CassandraHistory:
-    """Lecture de l'historique d'un véhicule dans Cassandra."""
+    """Lecture de l'historique d'un véhicule dans Cassandra.
 
-    def __init__(self, session: Any, keyspace: str, consistency: str = "LOCAL_ONE"):
-        self.session = session
+    La session est créée à la première utilisation puis réutilisée : si le cluster
+    n'est pas prêt au démarrage de l'API, la connexion est retentée à l'appel suivant.
+    """
+
+    def __init__(self, session_factory: Callable[[], Any], keyspace: str, consistency: str = "LOCAL_ONE"):
+        self._factory = session_factory
+        self._session = None
         self.keyspace = keyspace
         self.consistency = consistency
         self._stmt = None
+
+    @property
+    def session(self) -> Any:
+        if self._session is None:
+            self._session = self._factory()
+        return self._session
 
     def ping(self) -> bool:
         try:

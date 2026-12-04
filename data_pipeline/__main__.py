@@ -42,6 +42,25 @@ def build_cassandra_loader(settings: Settings, connect: Callable | None = None):
         return None
 
 
+class LazyCassandraLoader:
+    """Retente la connexion Cassandra à chaque snapshot tant qu'elle n'est pas établie.
+
+    Sur Kubernetes, le pipeline peut démarrer avant que les 3 nœuds Cassandra soient prêts :
+    l'historisation reprend automatiquement dès que le cluster répond.
+    """
+
+    def __init__(self, factory: Callable[[], object | None]):
+        self._factory = factory
+        self._loader = None
+
+    def load_snapshot(self, vehicles, stats) -> int:
+        if self._loader is None:
+            self._loader = self._factory()
+            if self._loader is None:
+                raise ConnectionError("Cassandra indisponible")
+        return self._loader.load_snapshot(vehicles, stats)
+
+
 def build_pipeline(settings: Settings, postgres=None, cassandra=None) -> ETLPipeline:
     retries = settings.http_retries
     sources = Sources(
@@ -80,7 +99,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - câblage p
         logger.error("PostgreSQL injoignable, arrêt")
         return 1
 
-    pipeline = build_pipeline(settings, postgres, build_cassandra_loader(settings))
+    cassandra = LazyCassandraLoader(lambda: build_cassandra_loader(settings)) if settings.cassandra_enabled else None
+    pipeline = build_pipeline(settings, postgres, cassandra)
     if args.once:
         result = pipeline.run_once()
         return 0 if result.status != "failed" else 1

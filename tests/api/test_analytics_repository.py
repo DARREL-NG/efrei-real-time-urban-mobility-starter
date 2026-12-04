@@ -105,12 +105,17 @@ class FakeCassandraSession:
 
 def test_cassandra_history():
     session = FakeCassandraSession()
-    history = CassandraHistory(session, "mobility", "quorum")
+    history = CassandraHistory(lambda: session, "mobility", "quorum")
     assert history.ping() is True
     assert history.vehicle_history("a", 5) == [{"snapshot_ts": 1, "battery_pct": 50.0}]
     history.vehicle_history("b", 5)
     assert len(session.prepared) == 1  # requête préparée une seule fois
-    assert CassandraHistory(FakeCassandraSession(fail=True), "mobility").ping() is False
+    assert CassandraHistory(lambda: FakeCassandraSession(fail=True), "mobility").ping() is False
+
+    def refuse():
+        raise ConnectionError("cluster pas prêt")
+
+    assert CassandraHistory(refuse, "mobility").ping() is False
 
 
 def test_default_since():

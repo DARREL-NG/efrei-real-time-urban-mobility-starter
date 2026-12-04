@@ -1,7 +1,9 @@
 import threading
 
 from data_pipeline import metrics
-from data_pipeline.__main__ import build_cassandra_loader, build_pipeline, run_forever
+import pytest
+
+from data_pipeline.__main__ import LazyCassandraLoader, build_cassandra_loader, build_pipeline, run_forever
 from data_pipeline.config import Settings
 from data_pipeline.extract import ExtractionError
 from data_pipeline.pipeline import ETLPipeline, Sources
@@ -157,3 +159,18 @@ def test_build_cassandra_loader_variants():
         raise ConnectionError("no host")
 
     assert build_cassandra_loader(Settings(), connect=refuse) is None
+
+
+def test_lazy_cassandra_loader_retries_until_available():
+    attempts = {"n": 0}
+
+    def factory():
+        attempts["n"] += 1
+        return None if attempts["n"] == 1 else FakeCassandra()
+
+    lazy = LazyCassandraLoader(factory)
+    with pytest.raises(ConnectionError):
+        lazy.load_snapshot([], {})
+    assert lazy.load_snapshot([], {}) == 0
+    assert lazy.load_snapshot([], {}) == 0
+    assert attempts["n"] == 2  # connexion conservée une fois établie

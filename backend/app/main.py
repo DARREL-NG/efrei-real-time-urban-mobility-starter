@@ -34,15 +34,12 @@ def _build_dependencies() -> tuple[Repository, History | None]:  # pragma: no co
     pool.open(wait=False)
     history = None
     if settings.cassandra_enabled:
-        try:
-            from data_pipeline.storage.cassandra import connect_session
+        from data_pipeline.storage.cassandra import connect_session
 
-            history = CassandraHistory(
-                connect_session(settings), settings.cassandra_keyspace,
-                os.getenv("CASSANDRA_READ_CONSISTENCY", "LOCAL_ONE"),
-            )
-        except Exception:
-            logger.exception("Cassandra injoignable : l'historique véhicule sera indisponible")
+        history = CassandraHistory(
+            lambda: connect_session(settings), settings.cassandra_keyspace,
+            os.getenv("CASSANDRA_READ_CONSISTENCY", "LOCAL_ONE"),
+        )
     return PostgresRepository(pool), history
 
 
@@ -73,6 +70,11 @@ def create_app(repository: Repository | None = None, history: History | None = N
     async def unhandled(_: Request, exc: Exception) -> JSONResponse:
         logger.exception("Erreur non gérée : %s", exc)
         return JSONResponse(status_code=503, content={"detail": "Service de données indisponible"})
+
+    @app.get("/api/live", tags=["supervision"])
+    def live() -> dict[str, str]:
+        """Sonde de vivacité : le processus répond (ne dépend d'aucune base)."""
+        return {"status": "alive"}
 
     @app.get("/api/health", response_model=schemas.Health, tags=["supervision"])
     def health(request: Request, r: Repository = Depends(repo)) -> Any:

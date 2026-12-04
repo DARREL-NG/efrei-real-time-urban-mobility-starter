@@ -80,6 +80,10 @@ def client(repo):
     return TestClient(create_app(repo, MemoryHistory()), raise_server_exceptions=False)
 
 
+def test_live(client):
+    assert client.get("/api/live").json() == {"status": "alive"}
+
+
 def test_health_ok(client):
     body = client.get("/api/health").json()
     assert body["status"] == "ok" and body["postgres"] == "ok" and body["cassandra"] == "ok"
