@@ -1,0 +1,182 @@
+# Composants applicatifs stateless : ETL, API, dashboard.
+# Les images sont référencées par nom logique ; le tag (commit) est fixé par kustomize/Jenkins.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: etl
+  namespace: mobility
+  labels: { app: etl, app.kubernetes.io/part-of: urban-mobility }
+spec:
+  replicas: 1   # un seul collecteur : évite les snapshots en double
+  strategy: { type: Recreate }
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app: etl }
+  template:
+    metadata:
+      labels: { app: etl }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+    spec:
+      restartPolicy: Always
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: etl
+          image: urban-mobility-etl
+          envFrom:
+            - configMapRef: { name: mobility-config }
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: mobility-secrets, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: mobility-secrets, key: POSTGRES_PASSWORD } }
+          ports:
+            - { containerPort: 8001, name: metrics }
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: etl
+  namespace: mobility
+  labels: { app: etl }
+spec:
+  selector: { app: etl }
+  ports:
+    - { name: metrics, port: 8001, targetPort: metrics }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: mobility
+  labels: { app: backend, app.kubernetes.io/part-of: urban-mobility }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }   # zéro interruption pendant la mise à jour
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      restartPolicy: Always
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: backend
+          image: urban-mobility-backend
+          envFrom:
+            - configMapRef: { name: mobility-config }
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: mobility-secrets, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: mobility-secrets, key: POSTGRES_PASSWORD } }
+          ports:
+            - { containerPort: 8000, name: http }
+          # Prêt seulement si PostgreSQL répond (sinon retiré du Service)
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # Vivant tant que le processus répond (une panne de base ne provoque pas de redémarrage en boucle)
+          livenessProbe:
+            httpGet: { path: /api/live, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: mobility
+  labels: { app: backend }
+spec:
+  selector: { app: backend }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: mobility
+  labels: { app: frontend, app.kubernetes.io/part-of: urban-mobility }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend }
+    spec:
+      restartPolicy: Always
+      securityContext: { runAsNonRoot: true, runAsUser: 101 }
+      containers:
+        - name: frontend
+          image: urban-mobility-frontend
+          env:
+            - { name: BACKEND_URL, value: "http://backend.mobility.svc.cluster.local:8000" }
+          ports:
+            - { containerPort: 8080, name: http }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+---
+# Point d'entrée public du dashboard (et de l'API via le proxy nginx : /api, /docs)
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: mobility
+  labels: { app: frontend }
+spec:
+  type: NodePort
+  selector: { app: frontend }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 30080 }

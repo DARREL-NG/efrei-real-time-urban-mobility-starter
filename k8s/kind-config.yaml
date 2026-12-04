@@ -1,0 +1,15 @@
+# Cluster Kubernetes local (kind) : 1 control-plane + 3 workers.
+# Chaque nœud Cassandra est placé sur un worker distinct (anti-affinité).
+# Les NodePorts sont publiés sur l'hôte : dashboard :30080, Prometheus :30090, Grafana :30030.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: mobility
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 30080, listenAddress: "127.0.0.1" }
+      - { containerPort: 30090, hostPort: 30090, listenAddress: "127.0.0.1" }
+      - { containerPort: 30030, hostPort: 30030, listenAddress: "127.0.0.1" }
+  - role: worker
+  - role: worker
+  - role: worker

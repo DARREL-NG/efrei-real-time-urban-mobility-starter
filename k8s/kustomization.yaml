@@ -1,0 +1,27 @@
+# Point d'entrée : kubectl apply -k k8s/
+# Les tags d'images sont remplacés par Jenkins (scripts/deploy.sh) par l'identifiant du commit validé.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mobility
+labels:
+  - pairs: { app.kubernetes.io/part-of: urban-mobility }
+    includeSelectors: false
+resources:
+  - base/namespace.yaml
+  - base/configmap.yaml
+  - base/postgres.yaml
+  - base/cassandra.yaml
+  - base/apps.yaml
+  - monitoring/kube-state-metrics.yaml
+  - monitoring/prometheus.yaml
+  - monitoring/grafana.yaml
+images:
+  - name: urban-mobility-backend
+    newName: docker.io/DOCKERHUB_USER/urban-mobility-backend
+    newTag: latest
+  - name: urban-mobility-etl
+    newName: docker.io/DOCKERHUB_USER/urban-mobility-etl
+    newTag: latest
+  - name: urban-mobility-frontend
+    newName: docker.io/DOCKERHUB_USER/urban-mobility-frontend
+    newTag: latest

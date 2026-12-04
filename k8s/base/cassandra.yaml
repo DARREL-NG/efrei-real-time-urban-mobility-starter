@@ -1,0 +1,117 @@
+# Cassandra : cluster de 3 nœuds (StatefulSet), 1 volume persistant par pod.
+# Keyspace "mobility" créé par l'ETL avec NetworkTopologyStrategy {'datacenter1': 3} -> RF = 3.
+---
+# Service headless : identité DNS stable de chaque membre (cassandra-0.cassandra, ...),
+# utilisée pour les seeds et la découverte des pairs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra
+  namespace: mobility
+  labels: { app: cassandra }
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true   # les seeds doivent être résolvables pendant l'amorçage
+  selector: { app: cassandra }
+  ports:
+    - { name: cql, port: 9042 }
+    - { name: intra-node, port: 7000 }
+---
+# Service client (load-balancé) pour les applications et les tests cqlsh
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra-client
+  namespace: mobility
+  labels: { app: cassandra }
+spec:
+  selector: { app: cassandra }
+  ports:
+    - { name: cql, port: 9042 }
+---
+# Au plus 1 nœud volontairement indisponible (drain, mise à jour) : QUORUM reste garanti
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cassandra
+  namespace: mobility
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: cassandra }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cassandra
+  namespace: mobility
+  labels: { app: cassandra, app.kubernetes.io/part-of: urban-mobility }
+spec:
+  serviceName: cassandra
+  replicas: 3
+  podManagementPolicy: OrderedReady   # un nœud rejoint l'anneau à la fois
+  updateStrategy: { type: RollingUpdate }
+  selector:
+    matchLabels: { app: cassandra }
+  template:
+    metadata:
+      labels: { app: cassandra }
+    spec:
+      terminationGracePeriodSeconds: 120
+      affinity:
+        # Sur un cluster multi-nœuds, chaque réplica Cassandra est placé sur une machine différente
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels: { app: cassandra }
+      containers:
+        - name: cassandra
+          image: cassandra:4.1
+          ports:
+            - { containerPort: 7000, name: intra-node }
+            - { containerPort: 9042, name: cql }
+            - { containerPort: 7199, name: jmx }
+          env:
+            - { name: CASSANDRA_CLUSTER_NAME, value: mobility }
+            - { name: CASSANDRA_SEEDS, value: "cassandra-0.cassandra.mobility.svc.cluster.local,cassandra-1.cassandra.mobility.svc.cluster.local" }
+            - { name: CASSANDRA_DC, value: datacenter1 }
+            - { name: CASSANDRA_RACK, value: rack1 }
+            - { name: CASSANDRA_ENDPOINT_SNITCH, value: GossipingPropertyFileSnitch }
+            - { name: CASSANDRA_NUM_TOKENS, value: "16" }
+            - { name: MAX_HEAP_SIZE, value: 512M }
+            - { name: HEAP_NEWSIZE, value: 128M }
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - { name: CASSANDRA_BROADCAST_ADDRESS, value: "$(POD_IP)" }
+            - { name: CASSANDRA_LISTEN_ADDRESS, value: "$(POD_IP)" }
+          # Le port CQL n'ouvre qu'une fois le nœud intégré à l'anneau
+          readinessProbe:
+            tcpSocket: { port: 9042 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: 7000 }
+            initialDelaySeconds: 120
+            periodSeconds: 20
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              exec: { command: ["sh", "-c", "nodetool drain"] }
+          resources:
+            requests: { cpu: 250m, memory: 1Gi }
+            limits: { cpu: "1", memory: 1536Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cassandra
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

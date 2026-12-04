@@ -1,0 +1,26 @@
+# Configuration non sensible partagée par l'ETL et l'API.
+# Les mots de passe sont dans le Secret "mobility-secrets" (jamais versionné, cf. secret.example.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mobility-config
+  namespace: mobility
+data:
+  APP_ENV: production
+  LOG_LEVEL: INFO
+  INGEST_INTERVAL_SECONDS: "300"
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: mobility
+  CASSANDRA_ENABLED: "true"
+  # Service client + DNS stables des pods du StatefulSet (découverte via le service headless)
+  CASSANDRA_HOSTS: cassandra-0.cassandra,cassandra-1.cassandra,cassandra-2.cassandra
+  CASSANDRA_KEYSPACE: mobility
+  CASSANDRA_DATACENTER: datacenter1
+  CASSANDRA_REPLICATION_FACTOR: "3"
+  # Écritures : 2 réplicas sur 3 doivent confirmer ; lectures d'historique : 1 réplica suffit
+  CASSANDRA_WRITE_CONSISTENCY: LOCAL_QUORUM
+  CASSANDRA_READ_CONSISTENCY: LOCAL_ONE
+  CORS_ORIGINS: "*"
