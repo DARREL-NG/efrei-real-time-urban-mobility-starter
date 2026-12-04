@@ -23,3 +23,17 @@ Thumbs.db
 *.log
 output/
 snapshots/
+
+# Rapports de tests / qualité
+reports/
+coverage.xml
+.scannerwork/
+frontend/coverage/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Kubernetes : secrets réels générés localement
+k8s/**/secret.yaml
+*.kubeconfig
