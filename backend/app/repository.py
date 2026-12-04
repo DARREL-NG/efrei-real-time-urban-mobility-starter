@@ -125,7 +125,13 @@ class CassandraHistory:
             )
             self._stmt.consistency_level = ConsistencyLevel.name_to_value[self.consistency.upper()]
         rows = self.session.execute(self._stmt, (bike_id, limit))
-        return [dict(row._asdict()) for row in rows]
+        return [_utc(dict(row._asdict())) for row in rows]
+
+
+def _utc(row: dict[str, Any]) -> dict[str, Any]:
+    """Le driver Cassandra renvoie des datetimes naïfs exprimés en UTC : on rend le fuseau explicite."""
+    return {k: v.replace(tzinfo=timezone.utc) if isinstance(v, datetime) and v.tzinfo is None else v
+            for k, v in row.items()}
 
 
 def default_since(hours: int, now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> datetime:

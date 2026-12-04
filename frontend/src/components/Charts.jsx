@@ -37,7 +37,7 @@ function Donut({ data, nameKey, colors, labels }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <PieChart>
-        <Pie data={data} dataKey="count" nameKey={nameKey} innerRadius="58%" outerRadius="85%" paddingAngle={2}
+        <Pie data={data} dataKey="count" isAnimationActive={false} nameKey={nameKey} innerRadius="58%" outerRadius="85%" paddingAngle={2}
           stroke="none">
           {data.map((d) => <Cell key={d[nameKey]} fill={colors[d[nameKey]]} />)}
         </Pie>
@@ -64,7 +64,7 @@ export default function Charts({ distributions, timeseries, hours }) {
             <XAxis dataKey="bucket" {...AXIS} interval={0} angle={-30} textAnchor="end" height={45} />
             <YAxis {...AXIS} width={40} />
             <Tooltip {...TOOLTIP} formatter={(v) => [formatNumber(v), 'Véhicules']} />
-            <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+            <Bar dataKey="count" isAnimationActive={false} radius={[6, 6, 0, 0]}>
               {d.battery.map((b) => <Cell key={b.bucket} fill={BATTERY_COLORS[batteryLevel(b.min)]} />)}
             </Bar>
           </BarChart>
@@ -84,7 +84,7 @@ export default function Charts({ distributions, timeseries, hours }) {
                 <stop offset="100%" stopColor="#6366f1" />
               </linearGradient>
             </defs>
-            <Bar dataKey="count" fill="url(#rangeGrad)" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="count" isAnimationActive={false} fill="url(#rangeGrad)" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -111,7 +111,7 @@ export default function Charts({ distributions, timeseries, hours }) {
               <XAxis dataKey="t" {...AXIS} minTickGap={30} />
               <YAxis {...AXIS} width={40} unit="%" domain={['dataMin - 5', 'dataMax + 5']} tickFormatter={(v) => Math.round(v)} />
               <Tooltip {...TOOLTIP} formatter={(v) => [`${formatNumber(v, 1)} %`, 'Batterie moyenne']} />
-              <Area type="monotone" dataKey="avg_battery" stroke="#22c55e" strokeWidth={2.5} fill="url(#battGrad)" />
+              <Area isAnimationActive={false} type="monotone" dataKey="avg_battery" stroke="#22c55e" strokeWidth={2.5} fill="url(#battGrad)" />
             </AreaChart>
           </ResponsiveContainer>
         )}
@@ -127,11 +127,11 @@ export default function Charts({ distributions, timeseries, hours }) {
               <YAxis yAxisId="t" orientation="right" {...AXIS} width={40} unit="°" />
               <Tooltip {...TOOLTIP} />
               <Legend formatter={(n) => <span className="legend-text">{n}</span>} />
-              <Area yAxisId="n" type="monotone" dataKey="critical" name="Critiques (< 20 %)" stroke="#f43f5e"
+              <Area isAnimationActive={false} yAxisId="n" type="monotone" dataKey="critical" name="Critiques (< 20 %)" stroke="#f43f5e"
                 fill="#f43f5e" fillOpacity={0.15} strokeWidth={2.5} />
-              <Line yAxisId="n" type="monotone" dataKey="low" name="Faibles (20–40 %)" stroke="#f59e0b"
+              <Line isAnimationActive={false} yAxisId="n" type="monotone" dataKey="low" name="Faibles (20–40 %)" stroke="#f59e0b"
                 strokeWidth={1.5} dot={false} />
-              <Line yAxisId="t" type="monotone" dataKey="temperature_c" name="Température (°C)" stroke="#94a3b8"
+              <Line isAnimationActive={false} yAxisId="t" type="monotone" dataKey="temperature_c" name="Température (°C)" stroke="#94a3b8"
                 strokeDasharray="4 4" dot={false} />
             </ComposedChart>
           </ResponsiveContainer>

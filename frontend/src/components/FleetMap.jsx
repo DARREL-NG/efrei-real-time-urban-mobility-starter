@@ -81,8 +81,9 @@ export default function FleetMap({ vehicles, total, focus }) {
       <div className="map-wrap">
         <MapContainer center={PARIS} zoom={12} preferCanvas scrollWheelZoom className="map">
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className="dark-tiles"
           />
           {vehicles.map((v) => (
             <CircleMarker

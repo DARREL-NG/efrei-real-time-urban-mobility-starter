@@ -92,7 +92,7 @@ class FakeCassandraSession:
     def execute(self, stmt, params=None):
         if self.fail:
             raise ConnectionError("no host")
-        return [Row(snapshot_ts=1, battery_pct=50.0)] if params else []
+        return [Row(snapshot_ts=datetime(2026, 12, 4, 12, 0), battery_pct=50.0)] if params else []
 
     def prepare(self, query):
         self.prepared.append(query)
@@ -107,7 +107,8 @@ def test_cassandra_history():
     session = FakeCassandraSession()
     history = CassandraHistory(lambda: session, "mobility", "quorum")
     assert history.ping() is True
-    assert history.vehicle_history("a", 5) == [{"snapshot_ts": 1, "battery_pct": 50.0}]
+    assert history.vehicle_history("a", 5) == [
+        {"snapshot_ts": datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc), "battery_pct": 50.0}]
     history.vehicle_history("b", 5)
     assert len(session.prepared) == 1  # requête préparée une seule fois
     assert CassandraHistory(lambda: FakeCassandraSession(fail=True), "mobility").ping() is False
