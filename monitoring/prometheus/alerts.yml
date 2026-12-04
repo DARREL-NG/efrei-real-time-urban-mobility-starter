@@ -1,0 +1,44 @@
+groups:
+  - name: urban-mobility
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Cible {{ $labels.job }} ({{ $labels.instance }}) injoignable" }
+      - alert: IngestionStale
+        expr: time() - etl_last_success_timestamp_seconds > 900
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Aucun snapshot chargé depuis plus de 15 minutes" }
+      - alert: CassandraWriteFailing
+        expr: etl_cassandra_write_ok == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "L'historisation Cassandra échoue" }
+      - alert: ApiHighErrorRate
+        expr: sum(rate(api_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(api_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Plus de 5 % d'erreurs 5xx sur l'API" }
+      - alert: ApiDependencyDown
+        expr: api_dependency_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Dépendance {{ $labels.dependency }} indisponible pour l'API" }
+      # Règles Kubernetes (actives quand kube-state-metrics / cAdvisor sont scrapés)
+      - alert: PodNotReady
+        expr: sum by (namespace, pod) (kube_pod_status_ready{condition="false", namespace="mobility"}) > 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "Pod {{ $labels.pod }} non prêt" }
+      - alert: CassandraReplicaMissing
+        expr: kube_statefulset_status_replicas_ready{statefulset="cassandra"} < kube_statefulset_replicas{statefulset="cassandra"}
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Un nœud Cassandra n'est pas prêt" }
+      - alert: ContainerMemoryHigh
+        expr: max by (pod, container) (container_memory_working_set_bytes{namespace="mobility", container!=""}) / max by (pod, container) (kube_pod_container_resource_limits{resource="memory", namespace="mobility"}) > 0.9
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.pod }}/{{ $labels.container }} au-delà de 90 % de sa limite mémoire" }

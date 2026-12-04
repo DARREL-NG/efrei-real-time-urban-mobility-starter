@@ -1,0 +1,106 @@
+# Environnement complet local : bases, pipeline, API, dashboard et supervision.
+# Usage : cp .env.example .env && docker compose up -d --build
+name: urban-mobility
+
+x-app-env: &app-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-mobility}
+  POSTGRES_USER: ${POSTGRES_USER:-mobility}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+  CASSANDRA_ENABLED: ${CASSANDRA_ENABLED:-true}
+  CASSANDRA_HOSTS: cassandra
+  CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-mobility}
+  CASSANDRA_DATACENTER: datacenter1
+  CASSANDRA_REPLICATION_FACTOR: "1"
+  CASSANDRA_WRITE_CONSISTENCY: ${CASSANDRA_WRITE_CONSISTENCY:-LOCAL_QUORUM}
+  CASSANDRA_READ_CONSISTENCY: ${CASSANDRA_READ_CONSISTENCY:-LOCAL_ONE}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mobility}
+      POSTGRES_USER: ${POSTGRES_USER:-mobility}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  cassandra:
+    image: cassandra:4.1
+    environment:
+      CASSANDRA_CLUSTER_NAME: mobility-local
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    volumes: [cassandra-data:/var/lib/cassandra]
+    ports: ["127.0.0.1:9042:9042"]
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    mem_limit: 1200m
+    restart: unless-stopped
+
+  etl:
+    build: { context: ., dockerfile: data_pipeline/Dockerfile }
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-etl:${IMAGE_TAG:-dev}
+    environment:
+      <<: *app-env
+      INGEST_INTERVAL_SECONDS: ${INGEST_INTERVAL_SECONDS:-300}
+    depends_on:
+      postgres: { condition: service_healthy }
+      cassandra: { condition: service_healthy }
+    restart: unless-stopped
+
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-backend:${IMAGE_TAG:-dev}
+    environment: *app-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      cassandra: { condition: service_healthy }
+    restart: unless-stopped
+
+  frontend:
+    build: { context: ./frontend }
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-frontend:${IMAGE_TAG:-dev}
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?définir GRAFANA_ADMIN_PASSWORD dans .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  cassandra-data:
