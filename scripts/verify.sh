@@ -13,6 +13,11 @@ echo "==> Volumes";     k get pvc
 echo "==> Endpoints";   k get endpoints backend frontend cassandra postgres
 
 fail=0
+# Après un rolling update, les anciens pods peuvent encore être en cours d'arrêt : on attend leur disparition
+for _ in $(seq 1 24); do
+  k get pods --no-headers | grep -q Terminating || break
+  sleep 5
+done
 not_ready=$(k get pods --no-headers | awk '$3 != "Running" && $3 != "Completed" {print $1}' || true)
 if [ -n "$not_ready" ]; then echo "ERREUR : pods non Running : $not_ready"; fail=1; fi
 
