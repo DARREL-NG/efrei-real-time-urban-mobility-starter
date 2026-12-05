@@ -1,9 +1,14 @@
 [run]
 branch = True
 relative_files = True
-source = data_pipeline, backend, starter
+source = .
+include =
+    data_pipeline/*
+    backend/*
+    starter/*
 omit =
     starter/main.py
+    tests/*
 
 [report]
 exclude_lines =

@@ -26,16 +26,22 @@ spec:
             - { name: GF_USERS_ALLOW_SIGN_UP, value: "false" }
           ports:
             - { containerPort: 3000, name: http }
+          # Au démarrage, Grafana exécute plusieurs centaines de migrations SQLite : sur une machine
+          # chargée cela peut dépasser 1 min. La startupProbe laisse jusqu'à 5 min avant que la
+          # livenessProbe ne prenne le relais (sinon redémarrages en boucle).
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             httpGet: { path: /api/health, port: http }
             periodSeconds: 10
           livenessProbe:
             httpGet: { path: /api/health, port: http }
-            initialDelaySeconds: 30
             periodSeconds: 20
           resources:
             requests: { cpu: 50m, memory: 128Mi }
-            limits: { cpu: 300m, memory: 384Mi }
+            limits: { cpu: 500m, memory: 384Mi }
           volumeMounts:
             - { name: datasources, mountPath: /etc/grafana/provisioning/datasources }
             - { name: dashboard-providers, mountPath: /etc/grafana/provisioning/dashboards }
