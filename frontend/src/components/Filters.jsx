@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { BATTERY_COLORS, DEFAULT_FILTERS, LEVEL_LABELS, countActiveFilters, criticalPreset } from '../lib/format.js'
 
 const PERIODS = [
@@ -100,4 +101,28 @@ export default function Filters({ filters, onChange, hours, onHoursChange, types
       </div>
     </section>
   )
+}
+
+RangeField.propTypes = {
+  label: PropTypes.string.isRequired,
+  unit: PropTypes.string.isRequired,
+  min: PropTypes.number.isRequired,
+  max: PropTypes.number.isRequired,
+  low: PropTypes.number.isRequired,
+  high: PropTypes.number.isRequired,
+  onChange: PropTypes.func.isRequired,
+}
+
+Filters.propTypes = {
+  filters: PropTypes.shape({
+    batteryMin: PropTypes.number, batteryMax: PropTypes.number, rangeMin: PropTypes.number,
+    rangeMax: PropTypes.number, rangeCeiling: PropTypes.number, availability: PropTypes.string,
+    vehicleType: PropTypes.string, batteryLevel: PropTypes.string,
+  }).isRequired,
+  onChange: PropTypes.func.isRequired,
+  hours: PropTypes.number.isRequired,
+  onHoursChange: PropTypes.func.isRequired,
+  types: PropTypes.arrayOf(PropTypes.shape({
+    vehicle_type_id: PropTypes.string, propulsion_type: PropTypes.string, count: PropTypes.number,
+  })).isRequired,
 }

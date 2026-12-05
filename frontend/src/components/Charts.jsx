@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -28,6 +29,16 @@ function ChartCard({ title, subtitle, children, wide }) {
   )
 }
 
+function periodLabel(hours) {
+  if (hours >= 168) return '7 derniers jours'
+  if (hours === 1) return 'dernière heure'
+  return `${hours} dernières heures`
+}
+
+function legendText(label) {
+  return <span className="legend-text">{label}</span>
+}
+
 function Empty() {
   return <div className="chart-empty">Pas encore assez d'historique — les points s'ajoutent à chaque ingestion (5 min).</div>
 }
@@ -42,7 +53,7 @@ function Donut({ data, nameKey, colors, labels }) {
           {data.map((d) => <Cell key={d[nameKey]} fill={colors[d[nameKey]]} />)}
         </Pie>
         <Tooltip {...TOOLTIP} formatter={(v, n) => [`${formatNumber(v)} (${total ? Math.round((v / total) * 100) : 0} %)`, labels[n] || n]} />
-        <Legend formatter={(n) => <span className="legend-text">{labels[n] || n}</span>} iconType="circle" />
+        <Legend formatter={(n) => legendText(labels[n] || n)} iconType="circle" />
         <text x="50%" y="45%" textAnchor="middle" dominantBaseline="middle" className="donut-total">{formatNumber(total)}</text>
       </PieChart>
     </ResponsiveContainer>
@@ -52,7 +63,7 @@ function Donut({ data, nameKey, colors, labels }) {
 export default function Charts({ distributions, timeseries, hours }) {
   const d = distributions || { battery: [], range: [], status: [], battery_level: [] }
   const points = (timeseries?.points || []).map((p) => ({ ...p, t: formatTime(p.snapshot_ts) }))
-  const period = hours >= 168 ? '7 derniers jours' : `${hours} dernière${hours > 1 ? 's' : ''} heure${hours > 1 ? 's' : ''}`
+  const period = periodLabel(hours)
   const levels = d.battery_level.filter((l) => l.level !== 'unknown' || l.count > 0)
 
   return (
@@ -126,7 +137,7 @@ export default function Charts({ distributions, timeseries, hours }) {
               <YAxis yAxisId="n" {...AXIS} width={45} />
               <YAxis yAxisId="t" orientation="right" {...AXIS} width={40} unit="°" />
               <Tooltip {...TOOLTIP} />
-              <Legend formatter={(n) => <span className="legend-text">{n}</span>} />
+              <Legend formatter={legendText} />
               <Area isAnimationActive={false} yAxisId="n" type="monotone" dataKey="critical" name="Critiques (< 20 %)" stroke="#f43f5e"
                 fill="#f43f5e" fillOpacity={0.15} strokeWidth={2.5} />
               <Line isAnimationActive={false} yAxisId="n" type="monotone" dataKey="low" name="Faibles (20–40 %)" stroke="#f59e0b"
@@ -139,4 +150,26 @@ export default function Charts({ distributions, timeseries, hours }) {
       </ChartCard>
     </section>
   )
+}
+
+ChartCard.propTypes = {
+  title: PropTypes.string.isRequired,
+  subtitle: PropTypes.string,
+  children: PropTypes.node.isRequired,
+  wide: PropTypes.bool,
+}
+
+Donut.propTypes = {
+  data: PropTypes.arrayOf(PropTypes.object).isRequired,
+  nameKey: PropTypes.string.isRequired,
+  colors: PropTypes.objectOf(PropTypes.string).isRequired,
+  labels: PropTypes.objectOf(PropTypes.string).isRequired,
+}
+
+Charts.propTypes = {
+  distributions: PropTypes.shape({
+    battery: PropTypes.array, range: PropTypes.array, status: PropTypes.array, battery_level: PropTypes.array,
+  }),
+  timeseries: PropTypes.shape({ points: PropTypes.array }),
+  hours: PropTypes.number.isRequired,
 }

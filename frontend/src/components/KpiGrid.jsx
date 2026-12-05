@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { formatNumber, formatPercent } from '../lib/format.js'
 
 function share(part, total) {
@@ -37,4 +38,9 @@ export default function KpiGrid({ kpis, loading }) {
       ))}
     </section>
   )
+}
+
+KpiGrid.propTypes = {
+  kpis: PropTypes.objectOf(PropTypes.oneOfType([PropTypes.number, PropTypes.string])),
+  loading: PropTypes.bool,
 }

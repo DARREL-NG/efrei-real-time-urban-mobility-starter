@@ -27,10 +27,16 @@ api() { curl -fsS "${AUTH[@]}" -X POST "$SONAR/api/$1" "${@:2}"; }
 curl -fsS "${AUTH[@]}" "$SONAR/api/projects/search?projects=$PROJECT" | grep -q "\"key\":\"$PROJECT\"" \
   || api projects/create --data-urlencode "project=$PROJECT" --data-urlencode "name=Urban Mobility Intelligence" >/dev/null
 
-if ! curl -fsS "${AUTH[@]}" "$SONAR/api/qualitygates/list" | grep -q "\"name\":\"$GATE\""; then
-  api qualitygates/create --data-urlencode "name=$GATE" >/dev/null
-  cond() { api qualitygates/create_condition --data-urlencode "gateName=$GATE" --data-urlencode "metric=$1" \
-             --data-urlencode "op=$2" --data-urlencode "error=$3" >/dev/null; }
+curl -fsS "${AUTH[@]}" "$SONAR/api/qualitygates/list" | grep -q "\"name\":\"$GATE\"" \
+  || api qualitygates/create --data-urlencode "name=$GATE" >/dev/null
+# SonarQube 10 ajoute d'office les conditions "Clean as You Code" (nouveau code) à la création :
+# une condition déjà présente n'est donc pas une erreur (idempotence).
+cond() {
+  curl -sS "${AUTH[@]}" -X POST "$SONAR/api/qualitygates/create_condition" --data-urlencode "gateName=$GATE" \
+    --data-urlencode "metric=$1" --data-urlencode "op=$2" --data-urlencode "error=$3" \
+    | grep -qE '"id"|already exists' || echo "Condition $1 non créée" >&2
+}
+{
   # Code global (toute la base analysée)
   cond coverage LT 80
   cond duplicated_lines_density GT 3
@@ -41,7 +47,7 @@ if ! curl -fsS "${AUTH[@]}" "$SONAR/api/qualitygates/list" | grep -q "\"name\":\
   cond new_coverage LT 80
   cond new_duplicated_lines_density GT 3
   cond new_security_hotspots_reviewed LT 100
-fi
+}
 api qualitygates/select --data-urlencode "gateName=$GATE" --data-urlencode "projectKey=$PROJECT" >/dev/null
 
 curl -fsS "${AUTH[@]}" "$SONAR/api/webhooks/list" | grep -q "sonarqube-webhook" \

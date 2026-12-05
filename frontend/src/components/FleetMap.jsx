@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+import { vehicleShape } from './shapes.js'
 import { useEffect, useState } from 'react'
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet'
 import { LineChart, Line, ResponsiveContainer, Tooltip, YAxis } from 'recharts'
@@ -105,4 +107,14 @@ export default function FleetMap({ vehicles, total, focus }) {
       </div>
     </section>
   )
+}
+
+
+FlyTo.propTypes = { focus: vehicleShape }
+VehicleHistory.propTypes = { bikeId: PropTypes.string.isRequired }
+VehiclePopup.propTypes = { v: vehicleShape.isRequired }
+FleetMap.propTypes = {
+  vehicles: PropTypes.arrayOf(vehicleShape).isRequired,
+  total: PropTypes.number.isRequired,
+  focus: vehicleShape,
 }

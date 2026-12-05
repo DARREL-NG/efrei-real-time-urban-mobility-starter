@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { formatDateTime, formatNumber, freshness, relativeAge } from '../lib/format.js'
 
 const FRESHNESS_LABEL = { fresh: 'Données à jour', stale: 'Données en retard', down: 'Ingestion interrompue' }
@@ -45,9 +46,21 @@ export default function Header({ ingestion, weather, loading, autoRefresh, onTog
         </label>
 
         <button type="button" className="btn btn-primary" onClick={onRefresh} disabled={loading}>
-          <span className={loading ? 'spin' : ''}>↻</span> Actualiser
+          <span className={loading ? 'spin' : ''}>↻</span>{' '}Actualiser
         </button>
       </div>
     </header>
   )
+}
+
+Header.propTypes = {
+  ingestion: PropTypes.shape({ last_success_ts: PropTypes.string, snapshot_ts: PropTypes.string }),
+  weather: PropTypes.shape({
+    temperature_c: PropTypes.number, humidity_pct: PropTypes.number,
+    wind_speed_kmh: PropTypes.number, precipitation_mm: PropTypes.number,
+  }),
+  loading: PropTypes.bool.isRequired,
+  autoRefresh: PropTypes.bool.isRequired,
+  onToggleAuto: PropTypes.func.isRequired,
+  onRefresh: PropTypes.func.isRequired,
 }

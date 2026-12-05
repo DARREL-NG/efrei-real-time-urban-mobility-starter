@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+import { vehicleShape } from './shapes.js'
 import { formatNumber, formatPercent, relativeAge } from '../lib/format.js'
 
 const MAX_ROWS = 50
@@ -32,4 +34,10 @@ export default function CriticalList({ vehicles, onSelect }) {
       {critical.length > MAX_ROWS && <p className="muted more">+ {critical.length - MAX_ROWS} autres sur la carte</p>}
     </section>
   )
+}
+
+
+CriticalList.propTypes = {
+  vehicles: PropTypes.arrayOf(vehicleShape).isRequired,
+  onSelect: PropTypes.func.isRequired,
 }
