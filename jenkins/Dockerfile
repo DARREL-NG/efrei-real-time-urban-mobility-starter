@@ -1,6 +1,6 @@
 # Image Jenkins de la chaîne CI/CD : Jenkins LTS + outils de build (Python, Node, Docker CLI,
 # kubectl, sonar-scanner) + plugins + configuration as code (casc.yaml).
-FROM jenkins/jenkins:2.479.2-lts-jdk17
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 
 USER root
 ARG KUBECTL_VERSION=v1.31.4

@@ -41,7 +41,8 @@ curl -s "http://localhost:30080/api/kpis?battery_level=critical"
 |---|---|
 | Ingestion réelle | ~5 100 véhicules Dott / snapshot, ~480 critiques, météo Open-Meteo, statut `success` |
 | Tests | 116 tests Python (couverture 96 %) + 23 tests Vitest (`src/lib` 100 %) |
-| SonarQube | Quality Gate **Passed** — couverture 96,4 %, duplication 0,0 %, 0 bug, 0 vulnérabilité, notes A |
+| SonarQube | Quality Gate **Passed** — couverture 96,5 %, duplication 0,0 %, 0 bug, 0 vulnérabilité, 1 code smell, notes A |
+| Jenkins | image 2.580.3 LTS (Python 3.13, Node 20, Docker CLI, kubectl, sonar-scanner), job et 5 credentials créés par JCasC, accès kind/Docker/SonarQube OK ; tests rejoués dans l'image : OK |
 | Kubernetes | 12 pods Running, Cassandra 3/3 sur 3 workers distincts, `scripts/verify.sh` OK |
 | Mise à jour / rollback | `dev` → `v2` (rolling update) → rollback `dev` → `v2` par tag : OK |
 | Cassandra | 25 opérations sur 5 scénarios, toutes conformes ; lecture obsolète observée en ONE (scénario 5) |
