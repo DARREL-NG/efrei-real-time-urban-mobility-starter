@@ -413,6 +413,6 @@ $ kubectl exec cassandra-2 -- cqlsh -e "CONSISTENCY ALL; SELECT value, writetime
 | 4 — deux nœuds indisponibles | 1/3 | ✔ | ✘ Unavailable | ✘ Unavailable |
 | 5 — cohérence | 3/3 (1 en retard) | ✔ mais `v1` obsolète possible | ✔ `v2` | ✔ `v2` |
 
-Les 27 opérations sont conformes aux comportements attendus pour RF = 3.
+Les 25 opérations sont conformes aux comportements attendus pour RF = 3.
 
 _Fin des scénarios — 00:53 UTC_
