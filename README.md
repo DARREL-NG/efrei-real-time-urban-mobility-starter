@@ -28,6 +28,7 @@ Kubernetes**, supervision **Prometheus / Grafana**.
 | [docs/CASSANDRA.md](docs/CASSANDRA.md) | Réplication RF=3, niveaux de cohérence, protocole des tests de panne |
 | [docs/cassandra/results.md](docs/cassandra/results.md) | Résultats des scénarios ONE / QUORUM / ALL |
 | [docs/MONITORING.md](docs/MONITORING.md) | Prometheus, Grafana, lecture des indicateurs |
+| [docs/DEMO.md](docs/DEMO.md) | Déroulé de la vidéo, captures à joindre, résultats vérifiés |
 
 ## Démarrage rapide (local, Docker Compose)
 
