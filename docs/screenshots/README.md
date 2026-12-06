@@ -5,7 +5,8 @@
 | `01-dashboard.png` | Dashboard métier déployé sur le VPS (http://209.38.104.1:30080) |
 | `02-dashboard-batterie-critique.png` | Filtre « Batterie < 20 % uniquement » |
 | `03-fiche-vehicule-historique.png` | Sélection d'un véhicule critique depuis la liste « À recharger » |
-| `04-jenkins-stage-view.png` | Jenkins : Stage View (build #2 complet réussi, #1 en échec, #3 en cours) |
+| `04-jenkins-stage-view.png` | Jenkins : Stage View (builds #2 et #3 réussis ; #3 a déployé sur le VPS) |
+| `05-jenkins-build-3-console-verification.png` | Console du build #3 : déploiement VPS, images `3-54ff900`, Vérification OK |
 | `05-jenkins-build-2-console-verification.png` | Console du build #2 : stage Vérification OK |
 | `06-sonarqube-projet.png` | SonarQube : Quality Gate Passed, couverture 96,4 %, duplication 0 % |
 | `07-sonarqube-quality-gate.png` | Conditions du Quality Gate « Urban Mobility » |
