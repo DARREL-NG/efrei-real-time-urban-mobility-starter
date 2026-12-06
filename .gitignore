@@ -39,4 +39,4 @@ k8s/**/secret.yaml
 *.kubeconfig
 
 # Jenkins local
-jenkins/kubeconfig
+jenkins/kubeconfig*
