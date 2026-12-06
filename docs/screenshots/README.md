@@ -12,5 +12,8 @@
 | `07-sonarqube-quality-gate.png` | Conditions du Quality Gate « Urban Mobility » |
 | `08-dockerhub-depots.png` | Docker Hub : les 3 dépôts `darrelng/urban-mobility-*` |
 | `09-dockerhub-tags-backend.png` | Tags versionnés `<build>-<sha>` + `latest` |
+| `10-grafana-supervision.png` | Grafana (VPS, port 30030) : API/ETL/PostgreSQL/Cassandra UP, 3 nœuds Cassandra prêts, 0 pod non prêt, latence, ETL |
+| `11-prometheus-targets.png` | Prometheus (VPS, port 30090) : toutes les cibles UP (cAdvisor, kube-state-metrics, ETL, API) |
+| `12-prometheus-alerts.png` | Règles d'alerte Prometheus |
 | `15-kubectl-vps.png` / `.txt` | VPS DigitalOcean (K3s) : nœud, deployments, StatefulSets, pods, services, PVC |
 | `16-dashboard-vps.png` | Dashboard servi par le VPS |
