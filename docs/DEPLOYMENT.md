@@ -64,11 +64,21 @@ Accès (kind) : dashboard http://localhost:30080 · Prometheus http://localhost:
 ## Passage sur VPS (K3s)
 
 ```bash
-# Sur le VPS (Ubuntu, 4 vCPU / 8–16 Go recommandés)
-curl -sfL https://get.k3s.io | sh -
-sudo cat /etc/rancher/k3s/k3s.yaml     # remplacer 127.0.0.1 par l'IP publique -> kubeconfig Jenkins
-sudo ufw allow 6443/tcp 30080/tcp      # API Kubernetes (restreindre à l'IP de Jenkins) + dashboard
+# Sur le VPS (Ubuntu 24.04, x86_64 — les images sont construites en amd64 —, 4 vCPU / 8–16 Go)
+IP=<ip_publique_du_vps>
+curl -sfL https://get.k3s.io | sh -s - --tls-san "$IP"   # certificat de l'API valide pour l'IP publique
+sudo kubectl get nodes                                     # STATUS Ready
+sudo ufw allow OpenSSH
+sudo ufw allow from <ip_publique_de_jenkins> to any port 6443 proto tcp   # API Kubernetes : Jenkins seulement
+sudo ufw allow 30080/tcp && sudo ufw allow 30030/tcp && sudo ufw allow 30090/tcp
+sudo ufw enable
+sudo sed "s/127.0.0.1/$IP/" /etc/rancher/k3s/k3s.yaml     # -> à copier dans jenkins/kubeconfig (poste Jenkins)
 ```
+
+Côté Jenkins : sauvegarder le kubeconfig kind, remplacer `jenkins/kubeconfig` par celui du VPS, puis
+`docker compose -f docker-compose.ci.yml --env-file jenkins/.env up -d --force-recreate jenkins`
+(JCasC recharge le credential `kubeconfig`). Le build suivant crée le Secret, déploie et vérifie sur le
+VPS ; dashboard : `http://<ip_publique>:30080`.
 
 Le StorageClass `local-path` de K3s fournit les PVC. Sur un seul nœud, l'anti-affinité Cassandra est
 « preferred » : les 3 pods cohabitent (3 nœuds Cassandra distincts, RF=3 effectif) ; avec 3 nœuds K3s, ils
