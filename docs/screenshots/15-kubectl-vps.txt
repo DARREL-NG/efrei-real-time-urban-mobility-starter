@@ -1,0 +1,46 @@
+$ kubectl get nodes -o wide
+NAME                      STATUS   ROLES           AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME
+ubuntu-s-4vcpu-8gb-ams3   Ready    control-plane   31m   v1.37.3+k3s1   209.38.104.1   <none>        Ubuntu 24.04.5 LTS   6.8.0-149-generic (amd64)   containerd://2.3.7-k3s1
+
+$ kubectl -n mobility get deploy,sts,pods,svc,pvc -o wide
+NAME                                 READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS           IMAGES                                                          SELECTOR
+deployment.apps/backend              2/2     2            2           2m55s   backend              docker.io/darrelng/urban-mobility-backend:2-0a94567             app=backend
+deployment.apps/etl                  1/1     1            1           2m55s   etl                  docker.io/darrelng/urban-mobility-etl:2-0a94567                 app=etl
+deployment.apps/frontend             2/2     2            2           2m54s   frontend             docker.io/darrelng/urban-mobility-frontend:2-0a94567            app=frontend
+deployment.apps/grafana              1/1     1            1           2m54s   grafana              grafana/grafana:11.3.1                                          app=grafana
+deployment.apps/kube-state-metrics   1/1     1            1           2m53s   kube-state-metrics   registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0   app=kube-state-metrics
+deployment.apps/prometheus           1/1     1            1           2m52s   prometheus           prom/prometheus:v2.55.1                                         app=prometheus
+
+NAME                         READY   AGE     CONTAINERS   IMAGES
+statefulset.apps/cassandra   1/3     2m52s   cassandra    cassandra:4.1
+statefulset.apps/postgres    1/1     2m52s   postgres     postgres:16-alpine
+
+NAME                                      READY   STATUS    RESTARTS   AGE     IP           NODE                      NOMINATED NODE   READINESS GATES
+pod/backend-58cc7bd96b-86mrx              1/1     Running   0          2m56s   10.42.0.11   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/backend-58cc7bd96b-qx5sv              1/1     Running   0          2m56s   10.42.0.10   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/cassandra-0                           1/1     Running   0          2m52s   10.42.0.20   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/cassandra-1                           0/1     Running   0          59s     10.42.0.24   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/etl-c78bccbfd-mg5wc                   1/1     Running   0          2m56s   10.42.0.12   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/frontend-f87bb5c7d-ldddp              1/1     Running   0          2m55s   10.42.0.13   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/frontend-f87bb5c7d-z65fk              1/1     Running   0          2m55s   10.42.0.14   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/grafana-778bb4dddb-qsccx              1/1     Running   0          2m55s   10.42.0.15   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/kube-state-metrics-5c65d658f7-tqnth   1/1     Running   0          2m54s   10.42.0.16   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/postgres-0                            1/1     Running   0          2m52s   10.42.0.22   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+pod/prometheus-c4bc86c9b-vb5zk            1/1     Running   0          2m53s   10.42.0.21   ubuntu-s-4vcpu-8gb-ams3   <none>           <none>
+
+NAME                         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE     SELECTOR
+service/backend              ClusterIP   10.43.192.106   <none>        8000/TCP            3m3s    app=backend
+service/cassandra            ClusterIP   None            <none>        9042/TCP,7000/TCP   3m3s    app=cassandra
+service/cassandra-client     ClusterIP   10.43.37.49     <none>        9042/TCP            3m2s    app=cassandra
+service/etl                  ClusterIP   10.43.249.195   <none>        8001/TCP            3m2s    app=etl
+service/frontend             NodePort    10.43.25.218    <none>        80:30080/TCP        3m1s    app=frontend
+service/grafana              NodePort    10.43.94.227    <none>        3000:30030/TCP      3m1s    app=grafana
+service/kube-state-metrics   ClusterIP   10.43.140.153   <none>        8080/TCP            3m      app=kube-state-metrics
+service/postgres             ClusterIP   10.43.173.178   <none>        5432/TCP            2m59s   app=postgres
+service/prometheus           NodePort    10.43.197.131   <none>        9090:30090/TCP      2m59s   app=prometheus
+
+NAME                                     STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE     VOLUMEMODE
+persistentvolumeclaim/data-cassandra-0   Bound    pvc-a8b15b6c-11d8-4541-9b06-e36d65d26726   2Gi        RWO            local-path     <unset>                 2m53s   Filesystem
+persistentvolumeclaim/data-cassandra-1   Bound    pvc-3f5fe77a-af72-4d89-a54b-f7d08752be93   2Gi        RWO            local-path     <unset>                 60s     Filesystem
+persistentvolumeclaim/data-postgres-0    Bound    pvc-a102380d-81c9-4405-9a7b-5f0eea04d1f6   2Gi        RWO            local-path     <unset>                 2m53s   Filesystem
+persistentvolumeclaim/prometheus-data    Bound    pvc-fb594817-d210-48cc-9fd1-7047d4fd0741   2Gi        RWO            local-path     <unset>                 2m58s   Filesystem
